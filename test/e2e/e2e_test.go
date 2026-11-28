@@ -97,7 +97,7 @@ func TestDebugDepthFlags(t *testing.T) {
 		},
 		{
 			flag: "-ddd",
-			want: []string{"catalog:", "structure:", "channels:", "properties:", "fields:"},
+			want: []string{"catalog:", "structure:", "channels:", "methods:", `GET /hello`, "properties:", "fields:"},
 		},
 	} {
 		t.Run(test.flag, func(t *testing.T) {

@@ -10,10 +10,18 @@ const (
 	JSONSchemaKind Kind = "jsonschema"
 )
 
+type Method struct {
+	Name        string
+	Path        string
+	OperationID string
+	Summary     string
+}
+
 type Structure struct {
 	Channels   []string
 	Operations []string
 	Paths      []string
+	Methods    []Method
 	Properties []string
 	Fields     []string
 }

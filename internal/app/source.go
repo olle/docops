@@ -16,12 +16,16 @@ type Source struct {
 }
 
 func NewSource(root string) *Source {
+	return NewSourceWithAdapters(root, docops.DefaultAdapterRegistry())
+}
+
+func NewSourceWithAdapters(root string, adapters docops.AdapterRegistry) *Source {
 	return &Source{
 		name:    DefaultName,
 		root:    root,
 		finder:  docops.GlobFinder{},
 		sniffer: docops.FileSniffer{},
-		parser:  docops.FileParser{},
+		parser:  docops.FileParser{Adapters: adapters},
 	}
 }
 

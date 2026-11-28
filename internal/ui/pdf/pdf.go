@@ -114,6 +114,7 @@ func buildPages(snapshot view.Snapshot) []page {
 		structure(d, "Channels", doc.Structure.Channels)
 		structure(d, "Operations", doc.Structure.Operations)
 		structure(d, "Paths", doc.Structure.Paths)
+		methods(d, "Methods", doc.Structure.Methods)
 		structure(d, "Properties", doc.Structure.Properties)
 		structure(d, "Fields", doc.Structure.Fields)
 		d.space(8)
@@ -137,6 +138,17 @@ func structure(d *document, label string, values []string) {
 		return
 	}
 	d.line(label+": "+strings.Join(values, ", "), "F1", 10)
+}
+
+func methods(d *document, label string, values []view.Method) {
+	if len(values) == 0 {
+		return
+	}
+	labels := make([]string, len(values))
+	for i, value := range values {
+		labels[i] = view.MethodLabel(value)
+	}
+	d.line(label+": "+strings.Join(labels, ", "), "F1", 10)
 }
 
 func maxChars(size float64) int {

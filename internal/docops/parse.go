@@ -6,19 +6,27 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
-type FileParser struct{}
+type FileParser struct {
+	Adapters AdapterRegistry
+}
 
-func (FileParser) Parse(path string) (Specification, error) {
+func (p FileParser) Parse(path string) (Specification, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Specification{}, err
 	}
-	if strings.HasPrefix(strings.TrimSpace(string(data)), "{") {
-		return ParseJSONDocument(path, data)
+	registry := p.Adapters
+	if len(registry.adapters) == 0 {
+		registry = DefaultAdapterRegistry()
 	}
-	return ParseYAMLDocument(path, data), nil
+	if strings.HasPrefix(strings.TrimSpace(string(data)), "{") {
+		return parseJSONWithAdapters(path, data, registry)
+	}
+	return parseYAMLWithAdapters(path, data, registry), nil
 }
 
 type rawSpecification struct {
@@ -40,38 +48,61 @@ type rawSpecification struct {
 }
 
 func ParseJSONDocument(path string, data []byte) (Specification, error) {
-	var raw map[string]any
-	if err := json.Unmarshal(data, &raw); err != nil {
+	doc, err := ParseJSONStandardDocument(path, data)
+	if err != nil {
 		return Specification{}, err
 	}
+	return SpecificationFromStandard(doc), nil
+}
 
-	parsed := rawSpecification{
-		asyncAPI:    StringValue(raw["asyncapi"]),
-		avroType:    StringValue(raw["type"]),
-		openAPI:     StringValue(raw["openapi"]),
-		jsonSchema:  StringValue(raw["$schema"]),
-		id:          PreferredTitle(StringValue(raw["$id"]), StringValue(raw["id"])),
-		namespace:   StringValue(raw["namespace"]),
-		name:        StringValue(raw["name"]),
-		title:       StringValue(raw["title"]),
-		description: PreferredTitle(StringValue(raw["description"]), StringValue(raw["doc"])),
-		version:     StringValue(raw["version"]),
-		channels:    ObjectKeys(raw["channels"]),
-		operations:  ObjectKeys(raw["operations"]),
-		paths:       ObjectKeys(raw["paths"]),
-		properties:  ObjectKeys(raw["properties"]),
-		fields:      AvroFieldNames(raw["fields"]),
+func ParseJSONStandardDocument(path string, data []byte) (StandardDocument, error) {
+	var object map[string]any
+	if err := json.Unmarshal(data, &object); err != nil {
+		return StandardDocument{}, err
 	}
-	if info, ok := raw["info"].(map[string]any); ok {
-		parsed.title = PreferredTitle(StringValue(info["title"]), StringValue(info["name"]))
-		parsed.description = StringValue(info["description"])
-		parsed.version = StringValue(info["version"])
+	return ParseStandardObject(path, object), nil
+}
+
+func parseJSONWithAdapters(path string, data []byte, registry AdapterRegistry) (Specification, error) {
+	var object map[string]any
+	if err := json.Unmarshal(data, &object); err != nil {
+		return Specification{}, err
 	}
-	parsed.title = PreferredTitle(parsed.title, parsed.name)
-	return normalizeSpecification(path, parsed), nil
+	return SpecificationFromStandard(registry.Adapt(path, object)), nil
 }
 
 func ParseYAMLDocument(path string, data []byte) Specification {
+	return parseYAMLWithAdapters(path, data, DefaultAdapterRegistry())
+}
+
+func ParseYAMLStandardDocument(path string, data []byte) StandardDocument {
+	return parseYAMLStandardDocumentWithAdapters(path, data, DefaultAdapterRegistry())
+}
+
+func parseYAMLWithAdapters(path string, data []byte, registry AdapterRegistry) Specification {
+	return SpecificationFromStandard(parseYAMLStandardDocumentWithAdapters(path, data, registry))
+}
+
+func parseYAMLStandardDocumentWithAdapters(path string, data []byte, registry AdapterRegistry) StandardDocument {
+	object, err := decodeYAMLObject(data)
+	if err != nil {
+		return standardDocumentFromRaw(path, parseYAMLLegacy(data))
+	}
+	return registry.Adapt(path, object)
+}
+
+func decodeYAMLObject(data []byte) (map[string]any, error) {
+	var object map[string]any
+	if err := yaml.Unmarshal(data, &object); err != nil {
+		return nil, err
+	}
+	if object == nil {
+		object = map[string]any{}
+	}
+	return object, nil
+}
+
+func parseYAMLLegacy(data []byte) rawSpecification {
 	raw := rawSpecification{}
 	inInfo := false
 	section := ""
@@ -182,10 +213,14 @@ func ParseYAMLDocument(path string, data []byte) Specification {
 	}
 
 	raw.title = PreferredTitle(raw.title, raw.name)
-	return normalizeSpecification(path, raw)
+	return raw
 }
 
 func normalizeSpecification(path string, raw rawSpecification) Specification {
+	return SpecificationFromStandard(standardDocumentFromRaw(path, raw))
+}
+
+func standardDocumentFromRaw(path string, raw rawSpecification) StandardDocument {
 	kind := UnknownKind
 	specVersion := ""
 	if raw.asyncAPI != "" {
@@ -204,27 +239,39 @@ func normalizeSpecification(path string, raw rawSpecification) Specification {
 		kind = AvroKind
 	}
 
-	id := raw.id
-	if kind == AvroKind {
-		id = PreferredTitle(id, qualifiedAvroName(raw.namespace, raw.name))
-	}
-	return Specification{
+	doc := StandardDocument{
 		Source:      path,
 		Kind:        kind,
 		SpecVersion: specVersion,
-		ID:          id,
-		Version:     raw.version,
-		Title:       raw.title,
-		Name:        raw.name,
-		Description: raw.description,
-		Structure: Structure{
-			Channels:   SortedCopy(raw.channels),
-			Operations: SortedCopy(raw.operations),
-			Paths:      SortedCopy(raw.paths),
-			Properties: SortedCopy(raw.properties),
-			Fields:     SortedCopy(raw.fields),
+		ID:          raw.id,
+		Info: Info{
+			Title:       raw.title,
+			Name:        raw.name,
+			Namespace:   raw.namespace,
+			Description: raw.description,
+			Version:     raw.version,
 		},
+		Operations: make(map[string]Operation, len(raw.operations)),
 	}
+	for _, name := range raw.channels {
+		doc.Channels = append(doc.Channels, Channel{Name: name})
+	}
+	for _, name := range raw.operations {
+		doc.Operations[name] = Operation{ID: name}
+	}
+	for _, name := range raw.paths {
+		doc.Paths = append(doc.Paths, PathItem{Path: name})
+	}
+	if len(raw.properties) > 0 {
+		doc.Schema = &Schema{Properties: make(map[string]*Schema, len(raw.properties))}
+		for _, name := range raw.properties {
+			doc.Schema.Properties[name] = &Schema{}
+		}
+	}
+	for _, name := range raw.fields {
+		doc.Fields = append(doc.Fields, Field{Name: name})
+	}
+	return doc
 }
 
 func ObjectKeys(value any) []string {
@@ -245,6 +292,22 @@ func StringValue(value any) string {
 		return typed
 	case float64:
 		return strconv.FormatFloat(typed, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(typed), 'f', -1, 32)
+	case int:
+		return strconv.Itoa(typed)
+	case int32:
+		return strconv.FormatInt(int64(typed), 10)
+	case int64:
+		return strconv.FormatInt(typed, 10)
+	case uint:
+		return strconv.FormatUint(uint64(typed), 10)
+	case uint32:
+		return strconv.FormatUint(uint64(typed), 10)
+	case uint64:
+		return strconv.FormatUint(typed, 10)
+	case json.Number:
+		return typed.String()
 	case bool:
 		return strconv.FormatBool(typed)
 	default:

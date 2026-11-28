@@ -25,6 +25,7 @@ func detailContent(doc view.Document) string {
 		"Channels:   " + joinValues(doc.Structure.Channels),
 		"Operations: " + joinValues(doc.Structure.Operations),
 		"Paths:      " + joinValues(doc.Structure.Paths),
+		"Methods:    " + joinMethods(doc.Structure.Methods),
 		"Properties: " + joinValues(doc.Structure.Properties),
 		"Fields:     " + joinValues(doc.Structure.Fields),
 	}
@@ -36,4 +37,15 @@ func joinValues(values []string) string {
 		return "—"
 	}
 	return strings.Join(values, ", ")
+}
+
+func joinMethods(methods []view.Method) string {
+	if len(methods) == 0 {
+		return "—"
+	}
+	labels := make([]string, len(methods))
+	for i, method := range methods {
+		labels[i] = view.MethodLabel(method)
+	}
+	return strings.Join(labels, ", ")
 }

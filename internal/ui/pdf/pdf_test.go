@@ -21,7 +21,10 @@ func TestPresenterWritesPDFEnvelope(t *testing.T) {
 			DisplayName: "Events API",
 			SpecVersion: "3.0.0",
 			Description: "Event stream.",
-			Structure:   view.Structure{Channels: []string{"greetings"}},
+			Structure: view.Structure{
+				Channels: []string{"greetings"},
+				Methods:  []view.Method{{Name: "GET", Path: "/hello"}},
+			},
 		}},
 	}
 	if err := (Presenter{}).Render(&out, snapshot); err != nil {
@@ -40,6 +43,7 @@ func TestPresenterWritesPDFEnvelope(t *testing.T) {
 		"(AsyncAPI: Events API) Tj",
 		"(Source: events.yaml) Tj",
 		"(Channels: greetings) Tj",
+		"(Methods: GET /hello) Tj",
 		"trailer",
 		"%%EOF\n",
 	} {

@@ -25,7 +25,13 @@ func testSnapshot() view.Snapshot {
 		Greeting: "Hello World!",
 		Documents: []view.Document{
 			{Source: "events.yaml", Kind: "asyncapi", KindLabel: "AsyncAPI", DisplayName: "Events API", Description: "Event stream."},
-			{Source: "api.yaml", Kind: "openapi", KindLabel: "OpenAPI", DisplayName: "HTTP API"},
+			{
+				Source:      "api.yaml",
+				Kind:        "openapi",
+				KindLabel:   "OpenAPI",
+				DisplayName: "HTTP API",
+				Structure:   view.Structure{Methods: []view.Method{{Name: "GET", Path: "/hello", Summary: "Say hello"}}},
+			},
 		},
 	}
 }
@@ -43,6 +49,9 @@ func TestModelRendersSnapshot(t *testing.T) {
 	}
 	if !strings.Contains(m.detail.View(), "Source:      events.yaml") {
 		t.Errorf("detail = %q, want selected document source", m.detail.View())
+	}
+	if got := detailContent(testSnapshot().Documents[1]); !strings.Contains(got, "GET /hello - Say hello") {
+		t.Errorf("detail = %q, want GET method", got)
 	}
 }
 

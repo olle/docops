@@ -3,6 +3,7 @@ package view
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/olle/docops/internal/docops"
@@ -89,6 +90,7 @@ func TestDebugCascadesFullModel(t *testing.T) {
         channels: ["farewells", "greetings"]
         operations: ["publishGreeting"]
         paths: []
+        methods: []
         properties: []
         fields: []
 `
@@ -133,6 +135,23 @@ func TestDebugAtDepthMedium(t *testing.T) {
 `
 	if got := DebugAtDepth(snapshot, 2); got != want {
 		t.Errorf("DebugAtDepth(2) = %q, want %q", got, want)
+	}
+}
+
+func TestDebugRendersMethods(t *testing.T) {
+	snapshot := Snapshot{Documents: []Document{{
+		KindLabel:   "OpenAPI",
+		DisplayName: "HTTP API",
+		Structure: Structure{Methods: []Method{{
+			Name:    "GET",
+			Path:    "/hello",
+			Summary: "Say hello",
+		}}},
+	}}}
+	got := Debug(snapshot)
+	want := `methods: ["GET /hello - Say hello"]`
+	if !strings.Contains(got, want) {
+		t.Errorf("Debug() = %q, want %q", got, want)
 	}
 }
 

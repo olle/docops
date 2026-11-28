@@ -9,10 +9,13 @@ import (
 	"github.com/olle/docops/internal/docops"
 )
 
+type Method = docops.Method
+
 type Structure struct {
 	Channels   []string
 	Operations []string
 	Paths      []string
+	Methods    []Method
 	Properties []string
 	Fields     []string
 }
@@ -55,6 +58,7 @@ func NewSnapshot(name string, catalog docops.Catalog, err error) Snapshot {
 				Channels:   append([]string(nil), spec.Structure.Channels...),
 				Operations: append([]string(nil), spec.Structure.Operations...),
 				Paths:      append([]string(nil), spec.Structure.Paths...),
+				Methods:    append([]Method(nil), spec.Structure.Methods...),
 				Properties: append([]string(nil), spec.Structure.Properties...),
 				Fields:     append([]string(nil), spec.Structure.Fields...),
 			},
@@ -165,6 +169,7 @@ func debugStructure(structure Structure) string {
 	fmt.Fprintf(&b, "  channels: %s\n", debugStringList(structure.Channels))
 	fmt.Fprintf(&b, "  operations: %s\n", debugStringList(structure.Operations))
 	fmt.Fprintf(&b, "  paths: %s\n", debugStringList(structure.Paths))
+	fmt.Fprintf(&b, "  methods: %s\n", debugMethods(structure.Methods))
 	fmt.Fprintf(&b, "  properties: %s\n", debugStringList(structure.Properties))
 	fmt.Fprintf(&b, "  fields: %s\n", debugStringList(structure.Fields))
 	return b.String()
@@ -176,6 +181,28 @@ func debugStringList(values []string) string {
 		quoted[i] = strconv.Quote(value)
 	}
 	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+func debugMethods(methods []Method) string {
+	quoted := make([]string, len(methods))
+	for i, method := range methods {
+		quoted[i] = strconv.Quote(MethodLabel(method))
+	}
+	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+func MethodLabel(method Method) string {
+	label := method.Name
+	if method.Path != "" {
+		label += " " + method.Path
+	}
+	if method.Summary != "" {
+		return label + " - " + method.Summary
+	}
+	if method.OperationID != "" {
+		return label + " - " + method.OperationID
+	}
+	return label
 }
 
 func indentDebugBlock(text, prefix string) string {
