@@ -1,0 +1,72 @@
+docops: c4/0.1
+id: docops:c4://examples/linked-system/system.c4.yaml
+title: Orders System
+description: >
+  A small C4-style architecture model showing how a system can link to the API
+  and event contracts it exposes.
+
+x-docops:
+  links:
+    - rel: documents
+      target: docops:openapi://examples/linked-system/orders.openapi.yaml
+      title: Orders HTTP API
+    - rel: documents
+      target: docops:asyncapi://urn:example:orders-events
+      title: Orders events
+
+people:
+  - id: customer
+    name: Customer
+    description: Places and tracks orders.
+
+systems:
+  - id: orders-system
+    name: Orders System
+    description: Handles order placement and order lifecycle events.
+    containers:
+      - id: orders-api
+        name: Orders API
+        technology: Go + OpenAPI 3.1
+        description: Public HTTP API for creating and reading orders.
+        x-docops:
+          links:
+            - rel: exposes
+              target: docops:openapi://examples/linked-system/orders.openapi.yaml
+              title: Orders OpenAPI contract
+            - rel: uses
+              target: docops:jsonschema://https://example.com/schemas/order.schema.json
+              title: Order schema
+      - id: order-worker
+        name: Order Worker
+        technology: Go + AsyncAPI 3.0
+        description: Publishes domain events when orders change.
+        x-docops:
+          links:
+            - rel: publishes
+              target: docops:asyncapi://urn:example:orders-events#/channels/ordersCreated
+              title: Order created event
+            - rel: uses
+              target: docops:avro://dev.docops.orders.OrderCreated
+              title: OrderCreated Avro payload
+
+relationships:
+  - from: customer
+    to: orders-api
+    description: Places orders using
+    technology: HTTPS/JSON
+    x-docops:
+      links:
+        - rel: uses
+          target: docops:openapi://examples/linked-system/orders.openapi.yaml#/paths/~1orders/post
+  - from: orders-api
+    to: order-worker
+    description: Triggers order lifecycle processing
+    technology: internal command
+  - from: order-worker
+    to: orders-api
+    description: Publishes order events consumed by integrations
+    technology: messaging
+    x-docops:
+      links:
+        - rel: publishes
+          target: docops:asyncapi://urn:example:orders-events#/channels/ordersCreated

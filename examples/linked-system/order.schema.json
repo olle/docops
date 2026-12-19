@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/order.schema.json",
+  "title": "Order",
+  "description": "An order resource and event payload shape.",
+  "type": "object",
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "description": "Stable order identifier."
+    },
+    "status": {
+      "type": "string",
+      "description": "Lifecycle status."
+    },
+    "total": {
+      "type": "number",
+      "description": "Order total."
+    }
+  },
+  "required": [
+    "orderId",
+    "status",
+    "total"
+  ],
+  "x-docops": {
+    "links": [
+      {
+        "rel": "described-by",
+        "target": "docops:c4://examples/linked-system/system.c4.yaml#/containers/orders-api",
+        "title": "Orders API container"
+      },
+      {
+        "rel": "used-by",
+        "target": "docops:openapi://examples/linked-system/orders.openapi.yaml",
+        "title": "Orders HTTP API"
+      }
+    ]
+  }
+}
