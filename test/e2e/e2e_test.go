@@ -55,7 +55,7 @@ func TestHelloUsesDefaultName(t *testing.T) {
 
 func TestDebugFlagIsOverviewAlias(t *testing.T) {
 	cmd := exec.Command(docopsBinary, "-debug")
-	cmd.Dir = repoRoot
+	cmd.Dir = filepath.Join(repoRoot, "examples", "hello-world")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("running docops -debug: %v\n%s", err, output)
@@ -102,7 +102,7 @@ func TestDebugDepthFlags(t *testing.T) {
 	} {
 		t.Run(test.flag, func(t *testing.T) {
 			cmd := exec.Command(docopsBinary, test.flag)
-			cmd.Dir = repoRoot
+			cmd.Dir = filepath.Join(repoRoot, "examples", "hello-world")
 			output, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("running docops %s: %v\n%s", test.flag, err, output)
