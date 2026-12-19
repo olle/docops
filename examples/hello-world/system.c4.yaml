@@ -1,0 +1,47 @@
+docops: c4/0.1
+id: docops:c4://examples/hello-world/system.c4.yaml
+title: Hello World System
+description: A minimal C4-style model for the Hello World example.
+
+people:
+  - id: user
+    name: User
+    description: Calls the greeting API.
+
+systems:
+  - id: hello-system
+    name: Hello System
+    description: Provides a simple greeting.
+    containers:
+      - id: hello-api
+        name: Hello API
+        technology: OpenAPI 3.1
+        description: Serves greeting responses.
+        x-docops:
+          links:
+            - rel: exposes
+              target: docops:openapi://examples/hello-world/openapi.yaml
+              title: Hello World API
+      - id: hello-events
+        name: Hello Events
+        technology: AsyncAPI 3.0
+        description: Publishes greeting events.
+        x-docops:
+          links:
+            - rel: publishes
+              target: docops:asyncapi://examples/hello-world/asyncapi.yaml#/channels/greetings
+              title: Greetings channel
+
+relationships:
+  - from: user
+    to: hello-api
+    description: Requests a greeting
+    technology: HTTPS/JSON
+    x-docops:
+      links:
+        - rel: uses
+          target: docops:openapi://examples/hello-world/openapi.yaml#/paths/~1hello/get
+  - from: hello-api
+    to: hello-events
+    description: Emits greeting notifications
+    technology: messaging
