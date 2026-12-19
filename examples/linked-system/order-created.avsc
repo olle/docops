@@ -1,0 +1,37 @@
+{
+  "type": "record",
+  "name": "OrderCreated",
+  "namespace": "dev.docops.orders",
+  "doc": "Event payload emitted when an order is created.",
+  "fields": [
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "Stable order identifier."
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "doc": "Order status at the time of the event."
+    },
+    {
+      "name": "total",
+      "type": "double",
+      "doc": "Order total."
+    }
+  ],
+  "x-docops": {
+    "links": [
+      {
+        "rel": "described-by",
+        "target": "docops:asyncapi://urn:example:orders-events#/channels/ordersCreated",
+        "title": "ordersCreated channel"
+      },
+      {
+        "rel": "described-by",
+        "target": "docops:c4://examples/linked-system/system.c4.yaml#/containers/order-worker",
+        "title": "Order Worker container"
+      }
+    ]
+  }
+}

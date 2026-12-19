@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: Orders API
+  version: 1.0.0
+  description: HTTP API for creating and reading orders.
+x-docops:
+  id: docops:openapi://examples/linked-system/orders.openapi.yaml
+  links:
+    - rel: described-by
+      target: docops:c4://examples/linked-system/system.c4.yaml#/containers/orders-api
+      title: Orders API container
+    - rel: publishes-events-via
+      target: docops:asyncapi://urn:example:orders-events
+      title: Orders events
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Create an order
+      x-docops:
+        links:
+          - rel: emits
+            target: docops:asyncapi://urn:example:orders-events#/channels/ordersCreated
+            title: Order created event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "./order.schema.json"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "./order.schema.json"
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Get an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "./order.schema.json"

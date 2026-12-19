@@ -1,0 +1,43 @@
+asyncapi: 3.0.0
+id: urn:example:orders-events
+info:
+  title: Orders Events
+  version: 1.0.0
+  description: Domain events emitted when orders change.
+x-docops:
+  links:
+    - rel: described-by
+      target: docops:c4://examples/linked-system/system.c4.yaml#/containers/order-worker
+      title: Order Worker container
+    - rel: documents
+      target: docops:openapi://examples/linked-system/orders.openapi.yaml
+      title: Orders HTTP API
+channels:
+  ordersCreated:
+    address: orders.created
+    messages:
+      orderCreated:
+        $ref: '#/components/messages/OrderCreated'
+operations:
+  publishOrderCreated:
+    action: send
+    channel:
+      $ref: '#/channels/ordersCreated'
+    summary: Publish when an order is created
+    x-docops:
+      links:
+        - rel: exposed-by
+          target: docops:c4://examples/linked-system/system.c4.yaml#/containers/order-worker
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: Order created
+      contentType: application/json
+      payload:
+        $ref: './order.schema.json'
+      x-docops:
+        links:
+          - rel: schema
+            target: docops:avro://dev.docops.orders.OrderCreated
+            title: Avro payload
