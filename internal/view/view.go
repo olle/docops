@@ -12,12 +12,14 @@ import (
 type Method = docops.Method
 
 type Structure struct {
-	Channels   []string
-	Operations []string
-	Paths      []string
-	Methods    []Method
-	Properties []string
-	Fields     []string
+	Channels      []string
+	Operations    []string
+	Paths         []string
+	Methods       []Method
+	Properties    []string
+	Fields        []string
+	Elements      []string
+	Relationships []string
 }
 
 type Document struct {
@@ -55,12 +57,14 @@ func NewSnapshot(name string, catalog docops.Catalog, err error) Snapshot {
 			DisplayName: preferredTitle(spec.Title, spec.Name),
 			Description: spec.Description,
 			Structure: Structure{
-				Channels:   append([]string(nil), spec.Structure.Channels...),
-				Operations: append([]string(nil), spec.Structure.Operations...),
-				Paths:      append([]string(nil), spec.Structure.Paths...),
-				Methods:    append([]Method(nil), spec.Structure.Methods...),
-				Properties: append([]string(nil), spec.Structure.Properties...),
-				Fields:     append([]string(nil), spec.Structure.Fields...),
+				Channels:      append([]string(nil), spec.Structure.Channels...),
+				Operations:    append([]string(nil), spec.Structure.Operations...),
+				Paths:         append([]string(nil), spec.Structure.Paths...),
+				Methods:       append([]Method(nil), spec.Structure.Methods...),
+				Properties:    append([]string(nil), spec.Structure.Properties...),
+				Fields:        append([]string(nil), spec.Structure.Fields...),
+				Elements:      append([]string(nil), spec.Structure.Elements...),
+				Relationships: append([]string(nil), spec.Structure.Relationships...),
 			},
 		})
 	}
@@ -77,6 +81,8 @@ func KindLabel(kind docops.Kind) string {
 		return "AsyncAPI"
 	case docops.AvroKind:
 		return "Avro"
+	case docops.C4Kind:
+		return "C4"
 	case docops.JSONSchemaKind:
 		return "JSON Schema"
 	case docops.OpenAPIKind:
@@ -172,6 +178,8 @@ func debugStructure(structure Structure) string {
 	fmt.Fprintf(&b, "  methods: %s\n", debugMethods(structure.Methods))
 	fmt.Fprintf(&b, "  properties: %s\n", debugStringList(structure.Properties))
 	fmt.Fprintf(&b, "  fields: %s\n", debugStringList(structure.Fields))
+	fmt.Fprintf(&b, "  elements: %s\n", debugStringList(structure.Elements))
+	fmt.Fprintf(&b, "  relationships: %s\n", debugStringList(structure.Relationships))
 	return b.String()
 }
 

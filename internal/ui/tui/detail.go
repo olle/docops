@@ -22,12 +22,14 @@ func detailContent(doc view.Document) string {
 		"Name:        " + doc.Name,
 		"Description: " + doc.Description,
 		"",
-		"Channels:   " + joinValues(doc.Structure.Channels),
-		"Operations: " + joinValues(doc.Structure.Operations),
-		"Paths:      " + joinValues(doc.Structure.Paths),
-		"Methods:    " + joinMethods(doc.Structure.Methods),
-		"Properties: " + joinValues(doc.Structure.Properties),
-		"Fields:     " + joinValues(doc.Structure.Fields),
+		"Channels:      " + joinValues(doc.Structure.Channels),
+		"Operations:    " + joinValues(doc.Structure.Operations),
+		"Paths:         " + joinValues(doc.Structure.Paths),
+		"Methods:       " + joinMethods(doc.Structure.Methods),
+		"Properties:    " + joinValues(doc.Structure.Properties),
+		"Fields:        " + joinValues(doc.Structure.Fields),
+		"Elements:      " + joinValues(doc.Structure.Elements),
+		"Relationships: " + joinValues(doc.Structure.Relationships),
 	}
 	return strings.Join(fields, "\n")
 }

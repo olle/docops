@@ -64,9 +64,10 @@ func TestDebugFlagIsOverviewAlias(t *testing.T) {
 	got := string(output)
 	for _, want := range []string{
 		"catalog:",
-		"count: 4",
+		"count: 5",
 		"AsyncAPI: Hello World Events",
 		"OpenAPI: Hello World API",
+		"C4: Hello World System",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("debug output = %q, want %q", got, want)
@@ -87,17 +88,17 @@ func TestDebugDepthFlags(t *testing.T) {
 	}{
 		{
 			flag:    "-d",
-			want:    []string{"catalog:", "count: 4", "AsyncAPI: Hello World Events", "OpenAPI: Hello World API"},
+			want:    []string{"catalog:", "count: 5", "AsyncAPI: Hello World Events", "OpenAPI: Hello World API", "C4: Hello World System"},
 			rejects: []string{"source:", "structure:"},
 		},
 		{
 			flag:    "-dd",
-			want:    []string{"catalog:", "count: 4", `source: "`, "kind: AsyncAPI", `description: "`},
+			want:    []string{"catalog:", "count: 5", `source: "`, "kind: AsyncAPI", "kind: C4", `description: "`},
 			rejects: []string{"structure:"},
 		},
 		{
 			flag: "-ddd",
-			want: []string{"catalog:", "structure:", "channels:", "methods:", `GET /hello`, "properties:", "fields:"},
+			want: []string{"catalog:", "structure:", "channels:", "methods:", `GET /hello`, "properties:", "fields:", "elements:", "relationships:", "Hello World System"},
 		},
 	} {
 		t.Run(test.flag, func(t *testing.T) {
@@ -157,6 +158,7 @@ func TestTXTFlagOutput(t *testing.T) {
 		"Specifications:",
 		"- AsyncAPI: Hello World Events",
 		"- Avro: Greeting",
+		"- C4: Hello World System",
 		"- JSON Schema: Hello World Schema",
 		"- OpenAPI: Hello World API",
 	} {
@@ -181,6 +183,7 @@ func TestTUIModeRendersMessage(t *testing.T) {
 		"Specifications:",
 		"AsyncAPI: Hello World Events",
 		"Avro: Greeting",
+		"C4: Hello World System",
 		"JSON Schema: Hello World Schema",
 		"OpenAPI: Hello World API",
 		"q: quit",
@@ -209,6 +212,7 @@ func TestHTMLFlagOutput(t *testing.T) {
 		"<h2>Specifications</h2>",
 		"<li><strong>AsyncAPI</strong>: Hello World Events</li>",
 		"<li><strong>Avro</strong>: Greeting</li>",
+		"<li><strong>C4</strong>: Hello World System</li>",
 		"<li><strong>JSON Schema</strong>: Hello World Schema</li>",
 		"<li><strong>OpenAPI</strong>: Hello World API</li>",
 		"<style>",
@@ -233,6 +237,7 @@ func TestMDFlagOutput(t *testing.T) {
 		"## Specifications",
 		"- AsyncAPI: Hello World Events",
 		"- Avro: Greeting",
+		"- C4: Hello World System",
 		"- JSON Schema: Hello World Schema",
 		"- OpenAPI: Hello World API",
 	} {
@@ -264,6 +269,7 @@ func TestPDFFlagsOutput(t *testing.T) {
 				"(Hello World!) Tj",
 				"(AsyncAPI: Hello World Events) Tj",
 				"(Avro: Greeting) Tj",
+				"(C4: Hello World System) Tj",
 				"(JSON Schema: Hello World Schema) Tj",
 				"(OpenAPI: Hello World API) Tj",
 				"%%EOF\n",
@@ -321,6 +327,7 @@ func TestServerModeServesHelloWorld(t *testing.T) {
 		!strings.Contains(got, "<h2>Specifications</h2>") ||
 		!strings.Contains(got, "<li><strong>AsyncAPI</strong>: Hello World Events</li>") ||
 		!strings.Contains(got, "<li><strong>Avro</strong>: Greeting</li>") ||
+		!strings.Contains(got, "<li><strong>C4</strong>: Hello World System</li>") ||
 		!strings.Contains(got, "<li><strong>JSON Schema</strong>: Hello World Schema</li>") ||
 		!strings.Contains(got, "<li><strong>OpenAPI</strong>: Hello World API</li>") {
 		t.Errorf("response body = %q, want semantic HTML with greeting and specifications", got)

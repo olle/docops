@@ -93,6 +93,8 @@ func TestDebugCascadesFullModel(t *testing.T) {
         methods: []
         properties: []
         fields: []
+        elements: []
+        relationships: []
 `
 	if got := Debug(snapshot); got != want {
 		t.Errorf("Debug() = %q, want %q", got, want)

@@ -21,6 +21,7 @@ func NewAdapterRegistry(adapters ...StandardAdapter) AdapterRegistry {
 
 func DefaultAdapterRegistry() AdapterRegistry {
 	return NewAdapterRegistry(
+		C4Adapter{},
 		AvroAdapter{},
 		JSONSchemaAdapter{},
 		OpenAPIAdapter{},
@@ -144,6 +145,41 @@ func (AsyncAPIAdapter) Adapt(path string, object map[string]any) StandardDocumen
 		Operations:  operationsFromObject(object["operations"]),
 		Components:  componentsFromObject(object["components"]),
 		Extensions:  extensionsFromObject(object),
+	}
+}
+
+type C4Adapter struct {
+	Parser C4Parser
+}
+
+func (C4Adapter) Kind() Kind { return C4Kind }
+
+func (a C4Adapter) Detect(object map[string]any) bool {
+	parser := a.Parser
+	if parser == nil {
+		parser = DocOpsC4Parser{}
+	}
+	_, ok := parser.Parse(object)
+	return ok
+}
+
+func (a C4Adapter) Adapt(path string, object map[string]any) StandardDocument {
+	parser := a.Parser
+	if parser == nil {
+		parser = DocOpsC4Parser{}
+	}
+	doc, _ := parser.Parse(object)
+	return StandardDocument{
+		Source:      path,
+		Kind:        C4Kind,
+		SpecVersion: doc.Version,
+		ID:          doc.ID,
+		Info: Info{
+			Title:       doc.Title,
+			Description: doc.Description,
+		},
+		Structure:  doc.Structure(),
+		Extensions: extensionsFromObject(object),
 	}
 }
 

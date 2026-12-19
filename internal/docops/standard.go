@@ -176,6 +176,7 @@ type StandardDocument struct {
 	Components  Components
 	Schema      *Schema
 	Fields      []Field
+	Structure   Structure
 	Extensions  map[string]any
 }
 
@@ -204,6 +205,22 @@ func SpecificationFromStandard(doc StandardDocument) Specification {
 	if doc.Kind == AvroKind {
 		id = PreferredTitle(id, qualifiedAvroName(doc.Info.Namespace, doc.Info.Name))
 	}
+	structure := Structure{
+		Channels:      SortedCopy(channels),
+		Operations:    SortedCopy(operations),
+		Paths:         SortedCopy(paths),
+		Methods:       methods,
+		Properties:    SortedCopy(properties),
+		Fields:        SortedCopy(fields),
+		Elements:      SortedCopy(doc.Structure.Elements),
+		Relationships: append([]string(nil), doc.Structure.Relationships...),
+	}
+	if len(structure.Elements) == 0 {
+		structure.Elements = SortedCopy(doc.Structure.Elements)
+	}
+	if len(structure.Relationships) == 0 {
+		structure.Relationships = append([]string(nil), doc.Structure.Relationships...)
+	}
 	return Specification{
 		Source:      doc.Source,
 		Kind:        doc.Kind,
@@ -213,14 +230,7 @@ func SpecificationFromStandard(doc StandardDocument) Specification {
 		Title:       PreferredTitle(doc.Info.Title, doc.Info.Name),
 		Name:        doc.Info.Name,
 		Description: doc.Info.Description,
-		Structure: Structure{
-			Channels:   SortedCopy(channels),
-			Operations: SortedCopy(operations),
-			Paths:      SortedCopy(paths),
-			Methods:    methods,
-			Properties: SortedCopy(properties),
-			Fields:     SortedCopy(fields),
-		},
+		Structure:   structure,
 	}
 }
 

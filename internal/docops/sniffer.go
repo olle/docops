@@ -29,6 +29,10 @@ func (FileSniffer) Detect(path string) (Kind, error) {
 func DetectSpecificationKind(prefix string) Kind {
 	for _, line := range strings.Split(prefix, "\n") {
 		line = strings.TrimSuffix(line, "\r")
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "docops:") && isC4MarkerValue(strings.TrimPrefix(trimmed, "docops:")) {
+			return C4Kind
+		}
 		if strings.HasPrefix(line, "asyncapi:") {
 			return AsyncAPIKind
 		}
@@ -40,6 +44,9 @@ func DetectSpecificationKind(prefix string) Kind {
 		}
 	}
 
+	if isC4JSONPrefix(prefix) {
+		return C4Kind
+	}
 	schema := strings.Index(prefix, `"$schema"`)
 	if schema >= 0 && strings.Contains(prefix[schema:], "json-schema.org") {
 		return JSONSchemaKind
@@ -58,6 +65,25 @@ func DetectSpecificationKind(prefix string) Kind {
 	default:
 		return UnknownKind
 	}
+}
+
+func isC4MarkerValue(value string) bool {
+	value = strings.TrimSpace(value)
+	value = strings.Trim(value, `"'`)
+	return value == "c4" || strings.HasPrefix(value, "c4/")
+}
+
+func isC4JSONPrefix(prefix string) bool {
+	marker := strings.Index(prefix, `"docops"`)
+	if marker < 0 {
+		return false
+	}
+	rest := strings.TrimSpace(prefix[marker+len(`"docops"`):])
+	if !strings.HasPrefix(rest, ":") {
+		return false
+	}
+	rest = strings.TrimSpace(strings.TrimPrefix(rest, ":"))
+	return strings.HasPrefix(rest, `"c4`)
 }
 
 func isAvroPrefix(prefix string) bool {

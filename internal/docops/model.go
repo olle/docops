@@ -6,6 +6,7 @@ const (
 	UnknownKind    Kind = ""
 	AsyncAPIKind   Kind = "asyncapi"
 	AvroKind       Kind = "avro"
+	C4Kind         Kind = "c4"
 	OpenAPIKind    Kind = "openapi"
 	JSONSchemaKind Kind = "jsonschema"
 )
@@ -18,12 +19,14 @@ type Method struct {
 }
 
 type Structure struct {
-	Channels   []string
-	Operations []string
-	Paths      []string
-	Methods    []Method
-	Properties []string
-	Fields     []string
+	Channels      []string
+	Operations    []string
+	Paths         []string
+	Methods       []Method
+	Properties    []string
+	Fields        []string
+	Elements      []string
+	Relationships []string
 }
 
 type Specification struct {

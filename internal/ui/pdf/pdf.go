@@ -117,6 +117,8 @@ func buildPages(snapshot view.Snapshot) []page {
 		methods(d, "Methods", doc.Structure.Methods)
 		structure(d, "Properties", doc.Structure.Properties)
 		structure(d, "Fields", doc.Structure.Fields)
+		structure(d, "Elements", doc.Structure.Elements)
+		structure(d, "Relationships", doc.Structure.Relationships)
 		d.space(8)
 	}
 
