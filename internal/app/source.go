@@ -4,15 +4,16 @@ import (
 	"context"
 
 	"github.com/olle/docops/internal/docops"
+	"github.com/olle/docops/internal/engine"
 	"github.com/olle/docops/internal/view"
 )
 
+var _ Engine = (*engine.Engine)(nil)
+
 type Source struct {
-	name    string
-	root    string
-	finder  docops.Finder
-	sniffer docops.Sniffer
-	parser  docops.Parser
+	name   string
+	root   string
+	engine Engine
 }
 
 func NewSource(root string) *Source {
@@ -20,25 +21,19 @@ func NewSource(root string) *Source {
 }
 
 func NewSourceWithAdapters(root string, adapters docops.AdapterRegistry) *Source {
+	return NewSourceWithEngine(root, engine.NewWithAdapters(adapters))
+}
+
+func NewSourceWithEngine(root string, eng Engine) *Source {
 	return &Source{
-		name:    DefaultName,
-		root:    root,
-		finder:  docops.GlobFinder{},
-		sniffer: docops.FileSniffer{},
-		parser:  docops.FileParser{Adapters: adapters},
+		name:   DefaultName,
+		root:   root,
+		engine: eng,
 	}
 }
 
 func (s *Source) Snapshot(ctx context.Context) (view.Snapshot, error) {
-	if err := ctx.Err(); err != nil {
-		return view.Snapshot{}, err
-	}
-	catalog, err := docops.Collect(s.root, s.finder, s.sniffer, s.parser)
-	snapshot := view.NewSnapshot(s.name, catalog, err)
-	if ctx.Err() != nil {
-		return snapshot, ctx.Err()
-	}
-	return snapshot, err
+	return s.engine.Run(ctx, s.root, s.name)
 }
 
 type FixedSource struct {
