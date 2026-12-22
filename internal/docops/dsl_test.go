@@ -31,6 +31,30 @@ func TestStructurizrDSLRoadmapExample(t *testing.T) {
 		t.Errorf("description = %q, want workspace description", doc.Info.Description)
 	}
 	spec := SpecificationFromStandard(doc)
+	if spec.C4 == nil {
+		t.Fatal("spec.C4 is nil, want structured C4 model")
+	}
+	if len(spec.C4.Views) != 2 || spec.C4.Views[0].Kind != "systemContext" || spec.C4.Views[0].Scope != "logistics-platform" {
+		t.Errorf("views = %+v, want systemContext and container views scoped to logistics-platform", spec.C4.Views)
+	}
+	if len(spec.C4.Elements) != 6 {
+		t.Fatalf("elements = %d, want 6", len(spec.C4.Elements))
+	}
+	var containers []string
+	for _, elem := range spec.C4.Elements {
+		if elem.Kind == "container" {
+			if elem.ParentID != "logistics-platform" {
+				t.Errorf("container %q parent = %q, want logistics-platform", elem.ID, elem.ParentID)
+			}
+			containers = append(containers, elem.ID+":"+elem.Technology)
+		}
+	}
+	if !slices.Equal(containers, []string{"order-entry-api:OpenAPI 3.1", "order-events:AsyncAPI 3.0", "customer-service-api:OpenAPI 3.1"}) {
+		t.Errorf("containers = %q, want ids with technologies", containers)
+	}
+	if len(spec.C4.Relationships) != 4 || spec.C4.Relationships[0].From != "customer" || spec.C4.Relationships[0].To != "order-entry-api" {
+		t.Errorf("relationships = %+v, want resolved stable ids", spec.C4.Relationships)
+	}
 	wantElements := []string{
 		"container:Customer Service API [OpenAPI 3.1]",
 		"container:Order Entry API [OpenAPI 3.1]",
@@ -126,6 +150,22 @@ workspace "Orders Platform" "Linked architecture." {
 	}
 	if len(container.Metadata.Links) != 1 || container.Metadata.Links[0].Rel != "exposes" || container.Metadata.Links[0].Title != "Create order" {
 		t.Errorf("container links = %+v, want exposes link", container.Metadata.Links)
+	}
+	if doc.C4 == nil || len(doc.C4.Elements) != 3 {
+		t.Fatalf("C4 model = %+v, want 3 typed elements", doc.C4)
+	}
+	for _, elem := range doc.C4.Elements {
+		if elem.ID == "orders-api" {
+			if len(elem.Links) != 1 || elem.Links[0].Target != "docops:openapi://orders.openapi.yaml#/paths/~1orders/post" {
+				t.Errorf("model element links = %+v, want exposes link", elem.Links)
+			}
+			if elem.Technology != "OpenAPI 3.1" || elem.ParentID != parsed.Systems[0].ID || elem.URL != "https://example.com/orders" {
+				t.Errorf("model element = %+v, want technology, parent and url", elem)
+			}
+		}
+	}
+	if len(doc.C4.Relationships) != 1 || len(doc.C4.Relationships[0].Links) != 1 {
+		t.Errorf("model relationships = %+v, want one link", doc.C4.Relationships)
 	}
 	if parsed.Relationships[0].From != "customer" || parsed.Relationships[0].To != "orders-api" {
 		t.Errorf("relationship = %+v, want resolved stable ids", parsed.Relationships[0])

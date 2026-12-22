@@ -31,6 +31,10 @@ func detailContent(doc view.Document) string {
 		"Elements:      " + joinValues(doc.Structure.Elements),
 		"Relationships: " + joinValues(doc.Structure.Relationships),
 	}
+	if doc.C4 != nil {
+		fields = append(fields, "", "Architecture inventory:")
+		fields = append(fields, view.C4InventoryLines(view.C4InventoryForDocument(doc))...)
+	}
 	return strings.Join(fields, "\n")
 }
 

@@ -10,6 +10,11 @@ import (
 )
 
 type Method = docops.Method
+type C4Model = docops.C4Model
+type C4Element = docops.C4Element
+type C4Relation = docops.C4Relation
+type C4View = docops.C4View
+type C4Link = docops.DocOpsLink
 
 type Structure struct {
 	Channels      []string
@@ -34,6 +39,18 @@ type Document struct {
 	DisplayName string
 	Description string
 	Structure   Structure
+	C4          *C4Model
+}
+
+type C4Inventory struct {
+	Title         string
+	Description   string
+	Views         []C4View
+	People        []C4Element
+	Systems       []C4Element
+	Containers    []C4Element
+	Relationships []C4Relation
+	Model         *C4Model
 }
 
 type Snapshot struct {
@@ -66,6 +83,7 @@ func NewSnapshot(name string, catalog docops.Catalog, err error) Snapshot {
 				Elements:      append([]string(nil), spec.Structure.Elements...),
 				Relationships: append([]string(nil), spec.Structure.Relationships...),
 			},
+			C4: cloneC4Model(spec.C4),
 		})
 	}
 	return Snapshot{
@@ -165,8 +183,94 @@ func debugDocument(doc Document, includeStructure bool) string {
 	fmt.Fprintf(&b, "  description: %q\n", doc.Description)
 	if includeStructure {
 		b.WriteString(indentDebugBlock(debugStructure(doc.Structure), "  "))
+		if doc.C4 != nil {
+			b.WriteString(indentDebugBlock(debugC4Model(doc.C4), "  "))
+		}
 	}
 	return b.String()
+}
+
+func debugC4Model(model *C4Model) string {
+	var b strings.Builder
+	b.WriteString("model:\n")
+	if len(model.Views) > 0 {
+		views := make([]string, 0, len(model.Views))
+		for _, view := range model.Views {
+			label := preferredTitle(view.Title, view.Key, view.Kind)
+			if view.Kind != "" && view.Kind != label {
+				label += " [" + view.Kind + "]"
+			}
+			if view.Scope != "" {
+				label += " scope=" + strconv.Quote(view.Scope)
+			}
+			if view.Description != "" {
+				label += " " + strconv.Quote(view.Description)
+			}
+			views = append(views, label)
+		}
+		fmt.Fprintf(&b, "  views: %s\n", debugStringList(views))
+	}
+	b.WriteString("  elements:\n")
+	for _, elem := range model.Elements {
+		fmt.Fprintf(&b, "    - kind=%s id=%s name=%s description=%s",
+			strconv.Quote(elem.Kind), strconv.Quote(elem.ID), strconv.Quote(elem.Name), strconv.Quote(elem.Description))
+		if elem.ParentID != "" {
+			fmt.Fprintf(&b, " parent=%s", strconv.Quote(elem.ParentID))
+		}
+		if elem.Technology != "" {
+			fmt.Fprintf(&b, " technology=%s", strconv.Quote(elem.Technology))
+		}
+		if len(elem.Tags) > 0 {
+			fmt.Fprintf(&b, " tags=%s", debugStringList(elem.Tags))
+		}
+		if elem.URL != "" {
+			fmt.Fprintf(&b, " url=%s", strconv.Quote(elem.URL))
+		}
+		if len(elem.Properties) > 0 {
+			fmt.Fprintf(&b, " properties=%s", debugC4Properties(elem.Properties))
+		}
+		if len(elem.Links) > 0 {
+			fmt.Fprintf(&b, " links=%s", debugC4Links(elem.Links))
+		}
+		b.WriteString("\n")
+	}
+	b.WriteString("  relationships:\n")
+	for _, rel := range model.Relationships {
+		fmt.Fprintf(&b, "    - from=%s to=%s description=%s technology=%s",
+			strconv.Quote(rel.From), strconv.Quote(rel.To), strconv.Quote(rel.Description), strconv.Quote(rel.Technology))
+		if len(rel.Tags) > 0 {
+			fmt.Fprintf(&b, " tags=%s", debugStringList(rel.Tags))
+		}
+		if len(rel.Properties) > 0 {
+			fmt.Fprintf(&b, " properties=%s", debugC4Properties(rel.Properties))
+		}
+		if len(rel.Links) > 0 {
+			fmt.Fprintf(&b, " links=%s", debugC4Links(rel.Links))
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+func debugC4Properties(properties map[string]string) string {
+	keys := make([]string, 0, len(properties))
+	for key := range properties {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	items := make([]string, 0, len(keys))
+	for _, key := range keys {
+		items = append(items, strconv.Quote(key)+"="+strconv.Quote(properties[key]))
+	}
+	return "[" + strings.Join(items, ", ") + "]"
+}
+
+func debugC4Links(links []C4Link) string {
+	items := make([]string, 0, len(links))
+	for _, link := range links {
+		items = append(items, strconv.Quote(link.Rel+" -> "+link.Target))
+	}
+	return "[" + strings.Join(items, ", ") + "]"
 }
 
 func debugStructure(structure Structure) string {

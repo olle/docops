@@ -177,6 +177,7 @@ type StandardDocument struct {
 	Schema      *Schema
 	Fields      []Field
 	Structure   Structure
+	C4          *C4Model
 	Extensions  map[string]any
 }
 
@@ -231,6 +232,7 @@ func SpecificationFromStandard(doc StandardDocument) Specification {
 		Name:        doc.Info.Name,
 		Description: doc.Info.Description,
 		Structure:   structure,
+		C4:          doc.C4,
 	}
 }
 

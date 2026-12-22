@@ -100,6 +100,16 @@ func buildPages(snapshot view.Snapshot) []page {
 	}
 	d.space(14)
 
+	if inventories := view.C4Inventories(snapshot); len(inventories) > 0 {
+		d.line("Architecture inventory", "F2", 16)
+		for _, inventory := range inventories {
+			for _, line := range view.C4InventoryLines(inventory) {
+				d.line(line, "F1", 10)
+			}
+			d.space(8)
+		}
+	}
+
 	d.line("Details", "F2", 16)
 	for _, doc := range summaries {
 		d.rule()

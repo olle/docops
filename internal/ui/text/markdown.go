@@ -41,6 +41,71 @@ func (Markdown) Render(w io.Writer, snapshot view.Snapshot) error {
 			return err
 		}
 	}
+	if inventories := view.C4Inventories(snapshot); len(inventories) > 0 {
+		if _, err := io.WriteString(w, "\n## Architecture inventory\n"); err != nil {
+			return err
+		}
+		for _, inventory := range inventories {
+			if _, err := fmt.Fprintf(w, "\n### %s\n", markdownLine(inventory.Title)); err != nil {
+				return err
+			}
+			if inventory.Description != "" {
+				if _, err := fmt.Fprintf(w, "\n%s\n", markdownLine(inventory.Description)); err != nil {
+					return err
+				}
+			}
+			if len(inventory.Views) > 0 {
+				if _, err := io.WriteString(w, "\nViews:\n"); err != nil {
+					return err
+				}
+				for _, v := range inventory.Views {
+					if _, err := fmt.Fprintf(w, "- %s\n", markdownLine(view.C4ViewLabel(v))); err != nil {
+						return err
+					}
+				}
+			}
+			appendElements := func(title string, elements []view.C4Element) error {
+				if len(elements) == 0 {
+					return nil
+				}
+				if _, err := fmt.Fprintf(w, "\n%s:\n", title); err != nil {
+					return err
+				}
+				for _, elem := range elements {
+					line := view.C4ElementLabel(elem)
+					if elem.Description != "" {
+						line += ": " + elem.Description
+					}
+					if _, err := fmt.Fprintf(w, "- %s\n", markdownLine(line)); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			for _, group := range []struct {
+				title    string
+				elements []view.C4Element
+			}{
+				{"People", inventory.People},
+				{"Software systems", inventory.Systems},
+				{"Containers", inventory.Containers},
+			} {
+				if err := appendElements(group.title, group.elements); err != nil {
+					return err
+				}
+			}
+			if len(inventory.Relationships) > 0 {
+				if _, err := io.WriteString(w, "\nRelationships:\n"); err != nil {
+					return err
+				}
+				for _, rel := range inventory.Relationships {
+					if _, err := fmt.Fprintf(w, "- %s\n", markdownLine(view.C4RelationLabel(rel, inventory.Model))); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
 	return nil
 }
 

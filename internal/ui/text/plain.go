@@ -26,6 +26,21 @@ func (PlainText) Render(w io.Writer, snapshot view.Snapshot) error {
 			return err
 		}
 	}
+	if inventories := view.C4Inventories(snapshot); len(inventories) > 0 {
+		if _, err := io.WriteString(w, "\nArchitecture inventory:\n"); err != nil {
+			return err
+		}
+		for _, inventory := range inventories {
+			if _, err := io.WriteString(w, "\n"); err != nil {
+				return err
+			}
+			for _, line := range view.C4InventoryLines(inventory) {
+				if _, err := fmt.Fprintln(w, line); err != nil {
+					return err
+				}
+			}
+		}
+	}
 	return nil
 }
 

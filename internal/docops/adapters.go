@@ -179,7 +179,53 @@ func (a C4Adapter) Adapt(path string, object map[string]any) StandardDocument {
 			Description: doc.Description,
 		},
 		Structure:  doc.Structure(),
+		C4:         c4Model(doc),
 		Extensions: c4Extensions(object, doc),
+	}
+}
+
+func c4Model(doc C4Document) *C4Model {
+	model := &C4Model{
+		Elements:      []C4Element{},
+		Relationships: []C4Relation{},
+		Views:         append([]C4View(nil), doc.Views...),
+	}
+	for _, person := range doc.People {
+		model.Elements = append(model.Elements, c4Element("person", person.ID, person.Name, person.Description, "", "", person.Metadata))
+	}
+	for _, system := range doc.Systems {
+		model.Elements = append(model.Elements, c4Element("softwareSystem", system.ID, system.Name, system.Description, "", "", system.Metadata))
+		for _, container := range system.Containers {
+			model.Elements = append(model.Elements, c4Element("container", container.ID, container.Name, container.Description, container.Technology, system.ID, container.Metadata))
+		}
+	}
+	for _, rel := range doc.Relationships {
+		model.Relationships = append(model.Relationships, C4Relation{
+			From:        rel.From,
+			To:          rel.To,
+			Description: rel.Description,
+			Technology:  rel.Technology,
+			Properties:  rel.Metadata.Properties,
+			Tags:        rel.Metadata.Tags,
+			URL:         rel.Metadata.URL,
+			Links:       rel.Metadata.Links,
+		})
+	}
+	return model
+}
+
+func c4Element(kind, id, name, description, technology, parentID string, meta C4Metadata) C4Element {
+	return C4Element{
+		ID:          id,
+		Name:        name,
+		Description: description,
+		Technology:  technology,
+		Kind:        kind,
+		ParentID:    parentID,
+		Properties:  meta.Properties,
+		Tags:        meta.Tags,
+		URL:         meta.URL,
+		Links:       meta.Links,
 	}
 }
 

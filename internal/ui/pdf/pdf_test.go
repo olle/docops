@@ -148,6 +148,37 @@ func TestPresenterWritesValidXrefOffsets(t *testing.T) {
 	}
 }
 
+func TestPDFIncludesC4Inventory(t *testing.T) {
+	snapshot := view.Snapshot{
+		Greeting: "Hello Ada!",
+		Documents: []view.Document{{
+			Kind: "c4", KindLabel: "C4", DisplayName: "Logistics Platform",
+			C4: &view.C4Model{
+				Elements: []view.C4Element{
+					{ID: "customer", Name: "Customer", Kind: "person"},
+					{ID: "orders-api", Name: "Orders API", Kind: "container", Technology: "OpenAPI 3.1"},
+				},
+				Relationships: []view.C4Relation{{From: "customer", To: "orders-api", Description: "Places orders"}},
+			},
+		}},
+	}
+	var out bytes.Buffer
+	if err := (Presenter{}).Render(&out, snapshot); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{
+		"Architecture inventory",
+		"- Customer",
+		"- Orders API [OpenAPI 3.1]",
+		"- Customer -> Orders API: Places orders",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("PDF = %q, want %q", got, want)
+		}
+	}
+}
+
 func TestWrapTextSplitsLongWords(t *testing.T) {
 	lines := wrapText("supercalifragilisticexpialidocious end", 12)
 	want := []string{"supercalifra", "gilisticexpi", "alidocious", "end"}

@@ -41,6 +41,14 @@ type dslRelationship struct {
 	links       []dslLink
 }
 
+type dslView struct {
+	key         string
+	kind        string
+	scope       string
+	title       string
+	description string
+}
+
 type dslWorkspace struct {
 	name          string
 	description   string
@@ -51,12 +59,14 @@ type dslWorkspace struct {
 	people        []*dslElement
 	systems       []*dslElement
 	relationships []*dslRelationship
+	views         []*dslView
 }
 
 type dslFrame struct {
 	kind         string
 	element      *dslElement
 	relationship *dslRelationship
+	view         *dslView
 }
 
 type dslParser struct {
@@ -160,6 +170,23 @@ func (p *dslParser) parseLine(line string) error {
 		p.stack = append(p.stack, dslFrame{kind: "model"})
 		return nil
 	}
+	if opens && tokens[0] == "views" {
+		p.stack = append(p.stack, dslFrame{kind: "views"})
+		return nil
+	}
+	if p.inViews() {
+		if opens {
+			if view, ok := parseDSLView(tokens); ok {
+				p.workspace.views = append(p.workspace.views, view)
+				p.stack = append(p.stack, dslFrame{kind: "view", view: view})
+			} else {
+				p.stack = append(p.stack, dslFrame{kind: "ignore"})
+			}
+		} else if p.current().view != nil {
+			return p.applyStatement(tokens)
+		}
+		return nil
+	}
 	if opens && tokens[0] == "properties" {
 		target := p.current()
 		p.stack = append(p.stack, dslFrame{
@@ -233,6 +260,15 @@ func (p *dslParser) applyStatement(tokens []string) error {
 
 	key := tokens[0]
 	value := dslArg(tokens, 1)
+	if frame.view != nil {
+		switch key {
+		case "title":
+			frame.view.title = value
+		case "description":
+			frame.view.description = value
+		}
+		return nil
+	}
 	switch key {
 	case "name", "description", "technology", "url":
 		if frame.element != nil {
@@ -276,6 +312,14 @@ func (p *dslParser) applyStatement(tokens []string) error {
 		}
 	}
 	return nil
+}
+
+func (p *dslParser) inViews() bool {
+	if len(p.stack) == 0 {
+		return false
+	}
+	kind := p.stack[len(p.stack)-1].kind
+	return kind == "views" || kind == "view"
 }
 
 func (p *dslParser) current() dslFrame {
@@ -361,7 +405,45 @@ func (p *dslParser) object() map[string]any {
 		relationships = append(relationships, item)
 	}
 	object["relationships"] = relationships
+	views := make([]any, 0, len(p.workspace.views))
+	for _, view := range p.workspace.views {
+		views = append(views, map[string]any{
+			"key":         view.key,
+			"kind":        view.kind,
+			"scope":       p.stableID(view.scope),
+			"title":       view.title,
+			"description": view.description,
+		})
+	}
+	object["views"] = views
 	return object
+}
+
+func parseDSLView(tokens []string) (*dslView, bool) {
+	if len(tokens) == 0 {
+		return nil, false
+	}
+	kind := tokens[0]
+	switch kind {
+	case "systemContext", "container", "component", "systemLandscape", "dynamic", "filtered", "deployment", "custom":
+	default:
+		return nil, false
+	}
+	view := &dslView{kind: kind}
+	scoped := kind != "systemLandscape" && kind != "custom"
+	index := 1
+	if scoped && index < len(tokens) {
+		view.scope = tokens[index]
+		index++
+	}
+	if index < len(tokens) {
+		view.key = tokens[index]
+		index++
+	}
+	if index < len(tokens) {
+		view.description = tokens[index]
+	}
+	return view, true
 }
 
 func dslSystemObject(system *dslElement) map[string]any {

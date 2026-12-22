@@ -31,6 +31,40 @@ func TestHTMLRender(t *testing.T) {
 	}
 }
 
+func TestHTMLRendersC4Inventory(t *testing.T) {
+	var buf bytes.Buffer
+	snapshot := view.Snapshot{
+		Greeting: "Ada",
+		Documents: []view.Document{{
+			Kind: "c4", KindLabel: "C4", DisplayName: "Orders & Events",
+			C4: &view.C4Model{
+				Elements: []view.C4Element{
+					{ID: "customer", Name: "Customer", Kind: "person", Description: "Places <orders>."},
+					{ID: "orders-api", Name: "Orders API", Kind: "container", Technology: "OpenAPI 3.1"},
+				},
+				Relationships: []view.C4Relation{{From: "customer", To: "orders-api", Description: "Places orders"}},
+				Views:         []view.C4View{{Key: "SystemContext", Kind: "systemContext"}},
+			},
+		}},
+	}
+	if err := (HTML{}).Render(&buf, snapshot); err != nil {
+		t.Fatal(err)
+	}
+	got := buf.String()
+	for _, want := range []string{
+		"<h2>Architecture inventory</h2>",
+		"<h3>Orders &amp; Events</h3>",
+		"<h4>Views</h4><ul><li>SystemContext (systemContext)</li></ul>",
+		"<h4>People</h4><ul><li>Customer: Places &lt;orders&gt;.</li></ul>",
+		"<h4>Containers</h4><ul><li>Orders API [OpenAPI 3.1]</li></ul>",
+		"<h4>Relationships</h4><ul><li>Customer -&gt; Orders API: Places orders</li></ul>",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("HTML = %q, want %q", got, want)
+		}
+	}
+}
+
 func TestHTMLRenderWithoutSpecifications(t *testing.T) {
 	var buf bytes.Buffer
 	if err := (HTML{}).Render(&buf, view.Snapshot{Greeting: "Hello World!"}); err != nil {

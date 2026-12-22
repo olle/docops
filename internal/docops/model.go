@@ -39,6 +39,7 @@ type Specification struct {
 	Name        string
 	Description string
 	Structure   Structure
+	C4          *C4Model
 }
 
 type Catalog struct {

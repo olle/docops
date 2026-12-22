@@ -44,12 +44,18 @@ The model captures:
 From `examples/roadmap/01-inventory/`:
 
 ```sh
-docops -debug
-docops -txt
+docops -debug       # overview of discovered specifications
+docops -ddd         # full structured C4 model (views, elements, relationships, metadata)
+docops -txt         # rendered architecture inventory
+docops -html        # rendered architecture inventory in HTML
+docops -md          # rendered architecture inventory in Markdown
+docops -pdf         # rendered architecture inventory in PDF
+docops -tui         # inspect the model in the interactive workbench
 ```
 
-DocOps discovers the `.dsl` file, parses it into the shared model, and renders it as part
-of the consolidated inventory.
+DocOps discovers the `.dsl` file, projects its typed C4 model (people, systems, containers,
+views, relationships, properties, tags, URLs and links) into the shared snapshot, and
+renders an **Architecture inventory** section alongside the specification catalog.
 
 **Metadata and links in Structurizr DSL**
 

@@ -47,6 +47,44 @@ type C4Relationship struct {
 	Metadata    C4Metadata
 }
 
+type C4View struct {
+	Key         string
+	Kind        string
+	Scope       string
+	Title       string
+	Description string
+}
+
+type C4Element struct {
+	ID          string
+	Name        string
+	Description string
+	Technology  string
+	Kind        string
+	ParentID    string
+	Properties  map[string]string
+	Tags        []string
+	URL         string
+	Links       []DocOpsLink
+}
+
+type C4Relation struct {
+	From        string
+	To          string
+	Description string
+	Technology  string
+	Properties  map[string]string
+	Tags        []string
+	URL         string
+	Links       []DocOpsLink
+}
+
+type C4Model struct {
+	Elements      []C4Element
+	Relationships []C4Relation
+	Views         []C4View
+}
+
 type C4Document struct {
 	Version       string
 	ID            string
@@ -56,6 +94,7 @@ type C4Document struct {
 	People        []C4Person
 	Systems       []C4System
 	Relationships []C4Relationship
+	Views         []C4View
 }
 
 type C4Parser interface {
@@ -141,6 +180,23 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 			continue
 		}
 		doc.Relationships = append(doc.Relationships, rel)
+	}
+	for _, item := range arrayValue(object["views"]) {
+		obj := objectValue(item)
+		if obj == nil {
+			continue
+		}
+		view := C4View{
+			Key:         StringValue(obj["key"]),
+			Kind:        StringValue(obj["kind"]),
+			Scope:       StringValue(obj["scope"]),
+			Title:       StringValue(obj["title"]),
+			Description: StringValue(obj["description"]),
+		}
+		if view.Key == "" && view.Kind == "" {
+			continue
+		}
+		doc.Views = append(doc.Views, view)
 	}
 	return doc, true
 }

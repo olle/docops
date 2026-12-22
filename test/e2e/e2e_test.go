@@ -341,23 +341,74 @@ func TestServerModeServesHelloWorld(t *testing.T) {
 }
 
 func TestRoadmapStructurizrDSLExample(t *testing.T) {
-	cmd := exec.Command(docopsBinary, "-ddd")
-	cmd.Dir = filepath.Join(repoRoot, "examples", "roadmap", "01-inventory")
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("running docops -ddd: %v\n%s", err, output)
+	dir := filepath.Join(repoRoot, "examples", "roadmap", "01-inventory")
+	run := func(flag string) string {
+		t.Helper()
+		cmd := exec.Command(docopsBinary, flag)
+		cmd.Dir = dir
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("running docops %s: %v\n%s", flag, err, output)
+		}
+		return string(output)
 	}
 
-	got := string(output)
+	debug := run("-ddd")
 	for _, want := range []string{
 		"kind: C4",
 		`id: "docops:c4://examples/roadmap/01-inventory/logistics.dsl"`,
 		`title: "Logistics Platform"`,
 		`"container:Order Entry API [OpenAPI 3.1]"`,
 		`"customer -> order-entry-api: Places orders (HTTPS/JSON)"`,
+		"model:",
+		`views: ["SystemContext [systemContext] scope=\"logistics-platform\" \"System context for the logistics platform.\""`,
+		`kind="container" id="order-entry-api" name="Order Entry API"`,
+		`technology="OpenAPI 3.1"`,
 	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("debug output = %q, want %q", got, want)
+		if !strings.Contains(debug, want) {
+			t.Errorf("debug output = %q, want %q", debug, want)
+		}
+	}
+
+	plain := run("-txt")
+	for _, want := range []string{
+		"Architecture inventory:",
+		"Views: SystemContext (systemContext): System context for the logistics platform., Containers (container): Containers of the logistics platform.",
+		"People:\n- Customer: Places orders and asks about order status.",
+		"Software systems:\n- Logistics Platform: Accepts and tracks customer orders.",
+		"Containers:\n- Order Entry API [OpenAPI 3.1]: Accepts new orders and exposes order status.",
+		"Relationships:\n- Customer -> Order Entry API: Places orders (HTTPS/JSON)",
+	} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("plain text = %q, want %q", plain, want)
+		}
+	}
+
+	html := run("-html")
+	for _, want := range []string{
+		"<h2>Architecture inventory</h2>",
+		"<h3>Logistics Platform</h3>",
+		"<h4>People</h4>",
+		"<li>Customer: Places orders and asks about order status.</li>",
+		"<h4>Containers</h4>",
+		"<li>Order Entry API [OpenAPI 3.1]: Accepts new orders and exposes order status.</li>",
+		"<li>Customer -&gt; Order Entry API: Places orders (HTTPS/JSON)</li>",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("HTML = %q, want %q", html, want)
+		}
+	}
+
+	markdown := run("-md")
+	for _, want := range []string{
+		"## Architecture inventory",
+		"### Logistics Platform",
+		"- SystemContext (systemContext): System context for the logistics platform.",
+		"- Order Entry API \\[OpenAPI 3.1\\]: Accepts new orders and exposes order status.",
+		"- Customer -\\> Order Entry API: Places orders (HTTPS/JSON)",
+	} {
+		if !strings.Contains(markdown, want) {
+			t.Errorf("Markdown = %q, want %q", markdown, want)
 		}
 	}
 }
