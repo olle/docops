@@ -179,8 +179,81 @@ func (a C4Adapter) Adapt(path string, object map[string]any) StandardDocument {
 			Description: doc.Description,
 		},
 		Structure:  doc.Structure(),
-		Extensions: extensionsFromObject(object),
+		Extensions: c4Extensions(object, doc),
 	}
+}
+
+// c4Extensions keeps the original format extensions alongside a normalized
+// x-docops record of identity, properties, tags, URL and semantic links.
+func c4Extensions(object map[string]any, doc C4Document) map[string]any {
+	extensions := extensionsFromObject(object)
+	if extensions == nil {
+		extensions = map[string]any{}
+	}
+	elements := map[string]any{}
+	addElement := func(id, kind, name string, meta C4Metadata) {
+		if id == "" {
+			id = name
+		}
+		elements[id] = c4MetadataObject(kind, name, meta)
+	}
+	for _, person := range doc.People {
+		addElement(person.ID, "person", person.Name, person.Metadata)
+	}
+	for _, system := range doc.Systems {
+		addElement(system.ID, "softwareSystem", system.Name, system.Metadata)
+		for _, container := range system.Containers {
+			addElement(container.ID, "container", container.Name, container.Metadata)
+		}
+	}
+	relationships := make([]any, 0, len(doc.Relationships))
+	for _, rel := range doc.Relationships {
+		item := c4MetadataObject("relationship", rel.From+" -> "+rel.To, rel.Metadata)
+		item["from"] = rel.From
+		item["to"] = rel.To
+		relationships = append(relationships, item)
+	}
+	record := c4MetadataObject("workspace", doc.Title, doc.Metadata)
+	record["id"] = doc.ID
+	record["elements"] = elements
+	record["relationships"] = relationships
+	extensions["x-docops"] = record
+	return extensions
+}
+
+func c4MetadataObject(kind, name string, meta C4Metadata) map[string]any {
+	object := map[string]any{"kind": kind}
+	if name != "" {
+		object["name"] = name
+	}
+	if len(meta.Properties) > 0 {
+		object["properties"] = meta.Properties
+	}
+	if len(meta.Tags) > 0 {
+		object["tags"] = append([]string(nil), meta.Tags...)
+	}
+	if meta.URL != "" {
+		object["url"] = meta.URL
+	}
+	if len(meta.Links) > 0 {
+		object["links"] = c4LinksObject(meta.Links)
+	}
+	return object
+}
+
+func c4LinksObject(links []DocOpsLink) []any {
+	items := make([]any, 0, len(links))
+	for _, link := range links {
+		item := map[string]any{"rel": link.Rel, "target": link.Target}
+		if link.Title != "" {
+			item["title"] = link.Title
+		}
+		if link.Node != "" {
+			item["node"] = link.Node
+		}
+		items = append(items, item)
+	}
+	return items
 }
 
 type UnknownAdapter struct{}

@@ -81,6 +81,33 @@ C4 models describe architecture; OpenAPI/AsyncAPI/JSON Schema/Avro describe cont
 
 Because edges are stored in a graph, a link declared on one side can be shown as an incoming "Referenced by" link on the other side.
 
+## Structurizr DSL encoding
+
+C4 sources can be written in Structurizr DSL rather than DocOps C4 YAML. In DSL,
+native `properties`, `tags` and `url` replace YAML-only `x-docops` blocks:
+
+```hcl
+container "Orders API" "Public HTTP API." "OpenAPI 3.1" {
+    properties {
+        "docops.id" "orders-api"
+        "docops.link.1.rel" "exposes"
+        "docops.link.1.target" "docops:openapi://specs/orders.openapi.yaml"
+        "docops.link.1.title" "Orders HTTP API"
+    }
+}
+```
+
+- `docops.version` and `docops.id` on the workspace carry document metadata.
+- `docops.id` on an element or relationship carries the stable identity used in
+  `docops:<kind>://...#<node-pointer>` targets (DSL variables are local to a file).
+- Indexed `docops.link.N.*` properties carry the same `rel` / `target` / `title` /
+  `node` fields as `x-docops.links[]`.
+- DocOps projects both YAML and DSL into the same normalized `x-docops` record on
+  `StandardDocument.Extensions`, so link-graph resolution can be format-agnostic.
+
+See [`examples/roadmap/01-inventory/logistics.dsl`](../examples/roadmap/01-inventory/logistics.dsl)
+for a native DSL model.
+
 ## Compatibility rules
 
 - Do not break native `$ref` behavior for JSON Schema / OpenAPI / AsyncAPI.

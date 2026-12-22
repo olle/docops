@@ -29,7 +29,7 @@ system, its containers and the people who interact with it.
 
 | File | Format | Role |
 |---|---|---|
-| `logistics.c4.yaml` | C4 (DocOps) | System/context view of the logistics platform, its containers and actors |
+| `logistics.dsl` | C4 (Structurizr DSL) | System/context view of the logistics platform, its containers and actors |
 
 The model captures:
 
@@ -48,8 +48,39 @@ docops -debug
 docops -txt
 ```
 
-DocOps discovers the C4 file, parses it into the shared model, and renders it as part
+DocOps discovers the `.dsl` file, parses it into the shared model, and renders it as part
 of the consolidated inventory.
+
+**Metadata and links in Structurizr DSL**
+
+Structurizr DSL has native `properties`, `tags` and `url` on the workspace, elements
+and relationships. DocOps uses those instead of YAML-only `x-docops` blocks:
+
+| YAML (DocOps C4) | Structurizr DSL |
+|---|---|
+| `docops: c4/0.1` | `"docops.version" "c4/0.1"` in workspace `properties` |
+| `id: docops:c4://...` | `"docops.id" "docops:c4://..."` in workspace `properties` |
+| `title` / `description` | `workspace "Name" "Description"` |
+| `people[].id`, `systems[].id`, `containers[].id` | `"docops.id" "..."` on the element (DSL identifiers are local variables, not stable IDs) |
+| `technology` | 3rd argument on `container` (or relationship `technology`) |
+| `x-docops.links[]` | `"docops.link.N.rel"`, `"docops.link.N.target"`, optional `"docops.link.N.title"` / `"docops.link.N.node"` in `properties` |
+
+For example, a container that exposes a contract can carry:
+
+```hcl
+orderEntryApi = container "Order Entry API" "Accepts new orders." "OpenAPI 3.1" {
+    properties {
+        "docops.id" "order-entry-api"
+        "docops.link.1.rel" "exposes"
+        "docops.link.1.target" "docops:openapi://examples/roadmap/02-linked/orders.openapi.yaml"
+        "docops.link.1.title" "Orders HTTP API"
+    }
+}
+```
+
+The parser retains these as normalized `x-docops` metadata (identity, properties,
+tags, URL and links) on `StandardDocument.Extensions`, so the same link model can be
+built later regardless of whether the source was YAML or DSL.
 
 **Intentionally missing (target capabilities)**
 
@@ -64,8 +95,8 @@ from architecture to contract to schema and back.
 
 **Planned additions**
 
-- Add `x-docops` links between C4 containers, OpenAPI/AsyncAPI operations, and
-  schema/Avro payloads (same convention as `examples/linked-system/`).
+- Add `docops.link.N.*` properties between C4 containers, OpenAPI/AsyncAPI operations,
+  and schema/Avro payloads (same semantics as `examples/linked-system/`).
 - Show outgoing and incoming links ("described by", "exposes", "publishes", "uses").
 
 **Target capability**

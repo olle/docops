@@ -2,10 +2,25 @@ package docops
 
 import "strings"
 
+type DocOpsLink struct {
+	Rel    string
+	Target string
+	Title  string
+	Node   string
+}
+
+type C4Metadata struct {
+	Properties map[string]string
+	Tags       []string
+	URL        string
+	Links      []DocOpsLink
+}
+
 type C4Person struct {
 	ID          string
 	Name        string
 	Description string
+	Metadata    C4Metadata
 }
 
 type C4Container struct {
@@ -13,6 +28,7 @@ type C4Container struct {
 	Name        string
 	Technology  string
 	Description string
+	Metadata    C4Metadata
 }
 
 type C4System struct {
@@ -20,6 +36,7 @@ type C4System struct {
 	Name        string
 	Description string
 	Containers  []C4Container
+	Metadata    C4Metadata
 }
 
 type C4Relationship struct {
@@ -27,6 +44,7 @@ type C4Relationship struct {
 	To          string
 	Description string
 	Technology  string
+	Metadata    C4Metadata
 }
 
 type C4Document struct {
@@ -34,6 +52,7 @@ type C4Document struct {
 	ID            string
 	Title         string
 	Description   string
+	Metadata      C4Metadata
 	People        []C4Person
 	Systems       []C4System
 	Relationships []C4Relationship
@@ -55,13 +74,19 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 		ID:          PreferredTitle(StringValue(object["id"]), extensionString(object, "id")),
 		Title:       StringValue(object["title"]),
 		Description: StringValue(object["description"]),
+		Metadata:    c4Metadata(object),
 	}
 	for _, item := range arrayValue(object["people"]) {
 		obj := objectValue(item)
 		if obj == nil {
 			continue
 		}
-		person := C4Person{ID: StringValue(obj["id"]), Name: StringValue(obj["name"]), Description: StringValue(obj["description"])}
+		person := C4Person{
+			ID:          StringValue(obj["id"]),
+			Name:        StringValue(obj["name"]),
+			Description: StringValue(obj["description"]),
+			Metadata:    c4Metadata(obj),
+		}
 		if person.ID == "" && person.Name == "" {
 			continue
 		}
@@ -72,7 +97,12 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 		if obj == nil {
 			continue
 		}
-		system := C4System{ID: StringValue(obj["id"]), Name: StringValue(obj["name"]), Description: StringValue(obj["description"])}
+		system := C4System{
+			ID:          StringValue(obj["id"]),
+			Name:        StringValue(obj["name"]),
+			Description: StringValue(obj["description"]),
+			Metadata:    c4Metadata(obj),
+		}
 		for _, c := range arrayValue(obj["containers"]) {
 			cobj := objectValue(c)
 			if cobj == nil {
@@ -83,6 +113,7 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 				Name:        StringValue(cobj["name"]),
 				Technology:  StringValue(cobj["technology"]),
 				Description: StringValue(cobj["description"]),
+				Metadata:    c4Metadata(cobj),
 			}
 			if container.ID == "" && container.Name == "" {
 				continue
@@ -104,6 +135,7 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 			To:          StringValue(obj["to"]),
 			Description: StringValue(obj["description"]),
 			Technology:  StringValue(obj["technology"]),
+			Metadata:    c4Metadata(obj),
 		}
 		if rel.From == "" && rel.To == "" && rel.Description == "" {
 			continue
@@ -111,6 +143,70 @@ func (DocOpsC4Parser) Parse(object map[string]any) (C4Document, bool) {
 		doc.Relationships = append(doc.Relationships, rel)
 	}
 	return doc, true
+}
+
+func c4Metadata(object map[string]any) C4Metadata {
+	meta := C4Metadata{
+		Properties: map[string]string{},
+	}
+	for key, value := range objectValue(object["properties"]) {
+		meta.Properties[key] = StringValue(value)
+	}
+	switch tags := object["tags"].(type) {
+	case []string:
+		meta.Tags = append([]string(nil), tags...)
+	case []any:
+		for _, tag := range tags {
+			if text := StringValue(tag); text != "" {
+				meta.Tags = append(meta.Tags, text)
+			}
+		}
+	case string:
+		meta.Tags = splitDSLTags([]string{tags})
+	}
+	ext := objectValue(object["x-docops"])
+	if ext != nil {
+		if url := StringValue(ext["url"]); url != "" {
+			meta.URL = url
+		}
+		for _, item := range arrayValue(ext["links"]) {
+			link := objectValue(item)
+			if link == nil {
+				continue
+			}
+			entry := DocOpsLink{
+				Rel:    StringValue(link["rel"]),
+				Target: StringValue(link["target"]),
+				Title:  StringValue(link["title"]),
+				Node:   StringValue(link["node"]),
+			}
+			if entry.Target != "" {
+				meta.Links = append(meta.Links, entry)
+			}
+		}
+		for key, value := range objectValue(ext["properties"]) {
+			meta.Properties[key] = StringValue(value)
+		}
+		if len(meta.Tags) == 0 {
+			switch tags := ext["tags"].(type) {
+			case []any:
+				for _, tag := range tags {
+					if text := StringValue(tag); text != "" {
+						meta.Tags = append(meta.Tags, text)
+					}
+				}
+			case string:
+				meta.Tags = splitDSLTags([]string{tags})
+			}
+		}
+	}
+	if url := StringValue(object["url"]); meta.URL == "" && url != "" {
+		meta.URL = url
+	}
+	if len(meta.Properties) == 0 {
+		meta.Properties = nil
+	}
+	return meta
 }
 
 func c4Version(marker string) string {

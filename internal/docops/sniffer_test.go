@@ -28,6 +28,26 @@ func TestDetectSpecificationKindYAML(t *testing.T) {
 	}
 }
 
+func TestDetectSpecificationKindStructurizrDSL(t *testing.T) {
+	tests := []struct {
+		name   string
+		prefix string
+		want   Kind
+	}{
+		{name: "named workspace", prefix: "workspace \"Logistics\" \"Description\" {\n", want: C4Kind},
+		{name: "anonymous workspace", prefix: "workspace {\n", want: C4Kind},
+		{name: "indented workspace", prefix: "  workspace \"Nested\" {\n", want: C4Kind},
+		{name: "yaml workspace key", prefix: "workspace: something\n", want: UnknownKind},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := DetectSpecificationKind(test.prefix); got != test.want {
+				t.Errorf("kind = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
 func TestDetectSpecificationKindJSON(t *testing.T) {
 	if got := DetectSpecificationKind(`{"asyncapi":"3.0.0","info":{}}`); got != AsyncAPIKind {
 		t.Errorf("kind = %q, want %q", got, AsyncAPIKind)
