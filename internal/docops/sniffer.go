@@ -33,6 +33,9 @@ func DetectSpecificationKind(prefix string) Kind {
 		if strings.HasPrefix(trimmed, "docops:") && isC4MarkerValue(strings.TrimPrefix(trimmed, "docops:")) {
 			return C4Kind
 		}
+		if isDSLWorkspaceLine(trimmed) {
+			return C4Kind
+		}
 		if strings.HasPrefix(line, "asyncapi:") {
 			return AsyncAPIKind
 		}
@@ -65,6 +68,13 @@ func DetectSpecificationKind(prefix string) Kind {
 	default:
 		return UnknownKind
 	}
+}
+
+func isDSLWorkspaceLine(line string) bool {
+	if line == "workspace" || strings.HasPrefix(line, "workspace{") {
+		return true
+	}
+	return strings.HasPrefix(line, "workspace ") || strings.HasPrefix(line, "workspace\t")
 }
 
 func isC4MarkerValue(value string) bool {

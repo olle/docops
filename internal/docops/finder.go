@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var documentGlobs = []string{"*.yaml", "*.yml", "*.json", "*.avsc"}
+var documentGlobs = []string{"*.yaml", "*.yml", "*.json", "*.avsc", "*.dsl"}
 
 type GlobFinder struct{}
 

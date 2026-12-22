@@ -340,6 +340,28 @@ func TestServerModeServesHelloWorld(t *testing.T) {
 	}
 }
 
+func TestRoadmapStructurizrDSLExample(t *testing.T) {
+	cmd := exec.Command(docopsBinary, "-ddd")
+	cmd.Dir = filepath.Join(repoRoot, "examples", "roadmap", "01-inventory")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("running docops -ddd: %v\n%s", err, output)
+	}
+
+	got := string(output)
+	for _, want := range []string{
+		"kind: C4",
+		`id: "docops:c4://examples/roadmap/01-inventory/logistics.dsl"`,
+		`title: "Logistics Platform"`,
+		`"container:Order Entry API [OpenAPI 3.1]"`,
+		`"customer -> order-entry-api: Places orders (HTTPS/JSON)"`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("debug output = %q, want %q", got, want)
+		}
+	}
+}
+
 func freeAddr(t *testing.T) string {
 	t.Helper()
 

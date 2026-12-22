@@ -15,9 +15,9 @@ func TestDocumentGlobFinder(t *testing.T) {
 		}
 	}
 
-	write := func(path string) {
+	write := func(path, content string) {
 		t.Helper()
-		if err := os.WriteFile(path, []byte("asyncapi: 3.0.0\n"), 0o600); err != nil {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -29,14 +29,16 @@ func TestDocumentGlobFinder(t *testing.T) {
 		filepath.Join(root, ".hidden", "spec.yaml"),
 		filepath.Join(root, "bin", "spec.yaml"),
 	} {
-		write(path)
+		write(path, "asyncapi: 3.0.0\n")
 	}
+	write(filepath.Join(root, "architecture.dsl"), "workspace \"Tiny\" {}\n")
 
 	paths, err := (GlobFinder{}).Find(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
+		filepath.Join(root, "architecture.dsl"),
 		filepath.Join(root, "data.json"),
 		filepath.Join(root, "notes.yml"),
 		filepath.Join(root, "spec.yaml"),

@@ -3,6 +3,7 @@ package docops
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +23,13 @@ func (p FileParser) Parse(path string) (Specification, error) {
 	registry := p.Adapters
 	if len(registry.adapters) == 0 {
 		registry = DefaultAdapterRegistry()
+	}
+	if strings.EqualFold(filepath.Ext(path), ".dsl") || IsStructurizrDSL(data) {
+		object, err := ParseStructurizrDSLObject(data)
+		if err != nil {
+			return Specification{}, err
+		}
+		return SpecificationFromStandard(registry.Adapt(path, object)), nil
 	}
 	if strings.HasPrefix(strings.TrimSpace(string(data)), "{") {
 		return parseJSONWithAdapters(path, data, registry)
